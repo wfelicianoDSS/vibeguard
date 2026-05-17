@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VibeGuard — AI Pen Tester for Vibe-Coded Apps</title>
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --bg: #0a0a0a;
+  --surface: #111;
+  --border: #222;
+  --text: #b0b0b0;
+  --dim: #555;
+  --green: #00ff88;
+  --amber: #ffb000;
+  --red: #ff4444;
+  --cyan: #00ccff;
+  --white: #e0e0e0;
+  --font: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'SF Mono', monospace;
+}
+
+html { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; line-height: 1.7; scroll-behavior: smooth; }
+body { max-width: 880px; margin: 0 auto; padding: 0 24px; }
+
+a { color: var(--cyan); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ─── Terminal chrome ─── */
+.terminal-chrome {
+  position: fixed; top:0; left:0; right:0; z-index:100;
+  height: 32px; background: #1a1a1a; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 12px;
+  font-size: 11px; color: var(--dim);
+}
+.terminal-chrome .dots { display:flex; gap:6px; margin-right:16px; }
+.terminal-chrome .dot { width:10px; height:10px; border-radius:50%; }
+.terminal-chrome .dot.r { background: #ff5f57; }
+.terminal-chrome .dot.y { background: #ffbd2e; }
+.terminal-chrome .dot.g { background: #28c840; }
+
+/* ─── Sections ─── */
+section { padding: 80px 0; }
+section + section { border-top: 1px solid var(--border); }
+
+h1 { font-size: 2.6rem; font-weight: 700; color: var(--white); line-height: 1.15; letter-spacing: -0.02em; }
+h2 { font-size: 1.5rem; font-weight: 600; color: var(--white); margin-bottom: 32px; }
+h2::before { content: '# '; color: var(--dim); }
+
+/* ─── Hero ─── */
+.hero { padding-top: 120px; padding-bottom: 60px; }
+.hero .tag { color: var(--green); font-size: 0.85rem; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.1em; }
+.hero p.sub { color: var(--dim); font-size: 1.05rem; margin: 16px 0 32px; max-width: 560px; }
+
+/* ─── Install block ─── */
+.install-block {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+  padding: 20px 24px; margin: 0 0 12px; position: relative; overflow: hidden;
+}
+.install-block .prompt { color: var(--green); user-select: none; }
+.install-block .cmd { color: var(--white); }
+.install-block .comment { color: var(--dim); }
+.install-block .cursor { display: inline-block; width: 8px; height: 16px; background: var(--green); animation: blink 1s step-end infinite; vertical-align: text-bottom; margin-left: 2px; }
+
+@keyframes blink { 50% { opacity: 0; } }
+
+.install-block .copy-btn {
+  position: absolute; top: 12px; right: 12px;
+  background: var(--surface); border: 1px solid var(--border); color: var(--dim);
+  padding: 4px 10px; border-radius: 4px; font-family: var(--font); font-size: 11px; cursor: pointer;
+  transition: all 0.15s;
+}
+.install-block .copy-btn:hover { border-color: var(--green); color: var(--green); }
+
+/* ─── Scan output demo ─── */
+.scan-demo {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+  padding: 24px; margin-top: 24px; overflow-x: auto;
+}
+.scan-demo .line { white-space: pre; }
+.scan-demo .d { color: var(--dim); }
+.scan-demo .w { color: var(--white); }
+.scan-demo .g { color: var(--green); }
+.scan-demo .a { color: var(--amber); }
+.scan-demo .r { color: var(--red); }
+.scan-demo .c { color: var(--cyan); }
+
+/* ─── Architecture flow ─── */
+.arch { display: flex; gap: 12px; align-items: stretch; margin-top: 24px; }
+.arch-step {
+  flex:1; background: var(--surface); border: 1px solid var(--border);
+  padding: 24px 20px; text-align: center; border-radius: 6px;
+}
+.arch-step .num { font-size: 2rem; font-weight: 700; color: var(--white); }
+.arch-step .label { color: var(--dim); font-size: 0.8rem; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.08em; }
+.arch-step .detail { color: var(--text); font-size: 0.85rem; margin-top: 8px; }
+.arch-step.free { border-color: var(--green); }
+.arch-step.paid { border-color: var(--amber); }
+.arch-step.free .num { color: var(--green); }
+.arch-step.paid .num { color: var(--amber); }
+@media (max-width: 640px) { .arch { flex-direction: column; } .arch-step + .arch-step { border-left: 1px solid var(--border); border-top: none; } }
+
+/* ─── Feature list ─── */
+.feat-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+.feat-item { padding: 16px 0; border-bottom: 1px solid var(--border); }
+.feat-item .check { color: var(--green); margin-right: 8px; }
+.feat-item .label { color: var(--white); }
+.feat-item .desc { color: var(--dim); font-size: 0.85rem; margin-left: 22px; }
+@media (max-width: 640px) { .feat-list { grid-template-columns: 1fr; } }
+
+/* ─── Pricing table ─── */
+.pricing { display: flex; gap: 12px; margin-top: 24px; }
+.pricing-plan {
+  flex:1; background: var(--surface); border: 1px solid var(--border);
+  padding: 32px 24px; border-radius: 6px;
+}
+.pricing-plan .plan-name { color: var(--white); font-size: 1.1rem; font-weight: 600; }
+.pricing-plan .plan-price { font-size: 2.2rem; font-weight: 700; color: var(--white); margin: 8px 0; }
+.pricing-plan .plan-price span { font-size: 0.9rem; color: var(--dim); font-weight: 400; }
+.pricing-plan .plan-items { margin-top: 20px; }
+.pricing-plan .plan-item { padding: 6px 0; color: var(--text); font-size: 0.9rem; border-bottom: 1px solid #1a1a1a; }
+.pricing-plan .plan-item::before { content: '> '; color: var(--dim); }
+.pricing-plan .plan-cta {
+  display: block; margin-top: 24px; padding: 10px 0; text-align: center;
+  border: 1px solid var(--green); color: var(--green); border-radius: 4px;
+  font-family: var(--font); font-size: 0.9rem; transition: all 0.15s;
+}
+.pricing-plan .plan-cta:hover { background: var(--green); color: #000; text-decoration: none; }
+.pricing-plan.pro { border-color: var(--amber); }
+.pricing-plan.pro .plan-cta { border-color: var(--amber); color: var(--amber); }
+.pricing-plan.pro .plan-cta:hover { background: var(--amber); color: #000; }
+@media (max-width: 640px) { .pricing { flex-direction: column; } .pricing-plan + .pricing-plan { border-left: 1px solid var(--border); border-top: none; } }
+
+/* ─── Footer ─── */
+footer { padding: 40px 0; border-top: 1px solid var(--border); color: var(--dim); font-size: 0.8rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+footer a { color: var(--dim); }
+
+/* ─── Buttons ─── */
+.btn {
+  display: inline-block; padding: 10px 20px; border: 1px solid var(--green); color: var(--green);
+  border-radius: 4px; font-family: var(--font); font-size: 0.9rem; cursor: pointer;
+  transition: all 0.15s; background: transparent;
+}
+.btn:hover { background: var(--green); color: #000; text-decoration: none; }
+.btn.amber { border-color: var(--amber); color: var(--amber); }
+.btn.amber:hover { background: var(--amber); color: #000; }
+
+/* ─── Toast ─── */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: var(--green); color: #000; padding: 8px 16px;
+  border-radius: 4px; font-family: var(--font); font-size: 0.85rem;
+  opacity: 0; transform: translateY(10px); transition: all 0.25s;
+  pointer-events: none; z-index: 200;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="terminal-chrome">
+  <div class="dots"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div></div>
+  vibeguard — zsh — 80×24
+</div>
+
+<!-- ═══════════ HERO ═══════════ -->
+
+<section class="hero">
+  <div class="tag">$ vibeguard —version</div>
+  <h1>AI pen tester<br>for vibe-coded apps.</h1>
+  <p class="sub">Your AI wrote the code. Let ours find the vulnerabilities. 10 OWASP categories, 82 local rules, plus Claude-powered deep scans.</p>
+
+  <div class="install-block" id="installBlock">
+    <div class="prompt">$</div> <span class="cmd">npm install -g vibeguard</span><span class="cursor"></span>
+    <div class="comment" style="margin-top:8px;"># or: pip install vibeguard</div>
+    <button class="copy-btn" onclick="copyInstall()">copy</button>
+  </div>
+
+  <p style="margin: 12px 0 0; font-size: 0.85rem;">
+    <a href="#pricing" class="btn" style="margin-right:8px;">$12/mo Pro</a>
+    <a href="#demo" class="btn">see it run ↓</a>
+  </p>
+</section>
+
+<!-- ═══════════ DEMO ═══════════ -->
+
+<section id="demo">
+  <h2>demo</h2>
+  <div class="install-block">
+    <span class="prompt">$</span> <span class="cmd">vibeguard ./my-project</span>
+  </div>
+
+  <div class="scan-demo">
+    <div class="line d">┌─ VibeGuard v0.2.0 ─────────────────────────────────────┐</div>
+    <div class="line d">│  🔐 Security Audit Report                              │</div>
+    <div class="line d">├────────────────────────────────────────────────────────┤</div>
+    <div class="line d">│  Project:  react  ·  Date: today  ·  Findings: 33      │</div>
+    <div class="line d">└────────────────────────────────────────────────────────┘</div>
+    <div class="line"></div>
+    <div class="line g">🔍 Phase 1: Local scan (free)</div>
+    <div class="line w">  ⚠ Found 33 issue(s) across 10 OWASP categories:</div>
+    <div class="line"></div>
+    <div class="line r">  [CRITICAL] EXPOSED_ENV — .env:1</div>
+    <div class="line d">    .env tracked by git — all secrets exposed in history</div>
+    <div class="line"></div>
+    <div class="line a">  [HIGH] axios — Dependency: axios</div>
+    <div class="line d">    SSRF + credential exfiltration chain (CVSS 7.5)</div>
+    <div class="line"></div>
+    <div class="line c">  [MEDIUM] vibeguard-logging-002</div>
+    <div class="line d">    User input passed directly to log function — CRLF injection</div>
+    <div class="line"></div>
+    <div class="line a">🔮 Phase 2: Cloud AI deep scan (premium)</div>
+    <div class="line c">  → 3 logic-level flaws found</div>
+    <div class="line d">     JWT_CLAIM_TRUST, IDOR_VECTOR, BUSINESS_LOGIC_BYPASS</div>
+    <div class="line"></div>
+    <div class="line w">📊 Summary: 30 local + 3 AI = 33 total vulnerabilities</div>
+  </div>
+</section>
+
+<!-- ═══════════ HOW IT WORKS ═══════════ -->
+
+<section id="how">
+  <h2>how it works</h2>
+  <p style="color:var(--dim); margin-bottom: 24px;">Two-pass architecture. Free tier catches the obvious. Pro catches the subtle.</p>
+
+  <div class="arch">
+    <div class="arch-step free">
+      <div class="num">01</div>
+      <div class="label">Phase 1 · Free</div>
+      <div class="detail">10 OWASP categories<br>82 regex rule patterns<br>npm audit CVEs<br>Runs 100% offline</div>
+    </div>
+    <div class="arch-step paid">
+      <div class="num">02</div>
+      <div class="label">Phase 2 · Pro</div>
+      <div class="detail">Claude-powered AI<br>Logic-level flaws<br>Business logic bugs<br>Multi-file vuln chains</div>
+    </div>
+  </div>
+
+  <p style="margin-top: 24px; color: var(--dim); font-size: 0.9rem;">Phase 1 runs locally — your source code never leaves your machine. Phase 2 sends sanitized snippets to our API for AI analysis. No secrets, no full files, no repo cloning.</p>
+</section>
+
+<!-- ═══════════ FEATURES ═══════════ -->
+
+<section id="features">
+  <h2>what it catches</h2>
+  <div class="feat-list">
+    <div class="feat-item"><span class="check">✓</span><span class="label">A01 · Broken Access Control</span><div class="desc">Missing auth middleware, IDOR, path traversal, JWT alg:none</div></div>
+    <div class="feat-item"><span class="check">✓</span><span class="label">A02 · Cryptographic Failures</span><div class="desc">MD5, SHA1, DES, ECB mode, hardcoded IVs, Math.random() for crypto</div></div>
+    <div class="feat-item"><span class="check">✓</span><span class="label">A03 · Injection</span><div class="desc">SQLi, NoSQLi, command injection, eval(), template injection</div></div>
+    <div class="feat-item"><span class="check">✓</span><span class="label">A04 · Insecure Design</span><div class="desc">Missing validation, no CSRF, unlimited pagination, trust-by-default</div></div>
+    <div class="feat-item"><span class="check">✓</span><span class="label">A05 · Security Misconfig</span><div class="desc">Debug mode, default creds, CORS wildcard, missing Helmet</div></div>
+    <div class="feat-item"><span class="check">✓</span><span class="label">A06 · Vulnerable Components</span><div class="desc">npm audit / pip audit for known CVEs</div></div>
+    <div class="feat-item"><span class="check">✓</span><span class="label">A07 · Auth Failures</span><div class="desc">Weak passwords, localStorage tokens, no session rotation</div></div>
+    <div class="feat-item"><span class="check">✓</span><span class="label">A08 · Integrity Failures</span><div class="desc">Unsafe deserialization, curl | bash, unpinned deps, missing SRI</div></div>
+    <div class="feat-item"><span class="check">✓</span><span class="label">A09 · Logging Failures</span><div class="desc">Passwords/tokens in console, CRLF log injection, no audit trail</div></div>
+    <div class="feat-item"><span class="check">✓</span><span class="label">A10 · SSRF</span><div class="desc">User URLs → HTTP clients, metadata endpoints, webhook abuse</div></div>
+  </div>
+</section>
+
+<!-- ═══════════ PRICING ═══════════ -->
+
+<section id="pricing">
+  <h2>pricing</h2>
+  <div class="pricing">
+    <div class="pricing-plan">
+      <div class="plan-name">Free</div>
+      <div class="plan-price">$0<span>/forever</span></div>
+      <div class="plan-items">
+        <div class="plan-item">10 OWASP categories</div>
+        <div class="plan-item">82 local rule patterns</div>
+        <div class="plan-item">npm audit integration</div>
+        <div class="plan-item">Full report with fix guides</div>
+        <div class="plan-item">JSON & Markdown output</div>
+        <div class="plan-item">CI/CD compatible</div>
+      </div>
+      <a href="#demo" class="plan-cta">vibeguard scan</a>
+    </div>
+    <div class="pricing-plan pro">
+      <div class="plan-name">Pro</div>
+      <div class="plan-price">$12<span>/mo</span></div>
+      <div class="plan-items">
+        <div class="plan-item">Everything in Free</div>
+        <div class="plan-item">Claude AI deep scan</div>
+        <div class="plan-item">Logic-level flaw detection</div>
+        <div class="plan-item">Business logic analysis</div>
+        <div class="plan-item">200 scans/month</div>
+        <div class="plan-item">$99/yr (2 months free)</div>
+      </div>
+      <a href="#signup" class="plan-cta">vibeguard signup</a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ GET STARTED ═══════════ -->
+
+<section id="signup">
+  <h2>get started</h2>
+  <p style="color:var(--dim); margin-bottom: 24px;">One command to create your account and start scanning.</p>
+
+  <div class="install-block">
+    <span class="prompt">$</span> <span class="cmd">vibeguard signup</span>
+    <div class="comment" style="margin-top:8px;"># Creates your account, saves your API key, opens Stripe checkout</div>
+  </div>
+
+  <p style="margin-top: 12px; font-size: 0.85rem; color: var(--dim);">Already have an account? <a href="#">vibeguard login --key vg_xxx</a></p>
+</section>
+
+<!-- ═══════════ FOOTER ═══════════ -->
+
+<footer>
+  <span>VibeGuard v0.2.0 · CLI/API mode</span>
+  <span><a href="#">GitHub</a> · <a href="#">Docs</a> · <a href="#">npm</a></span>
+</footer>
+
+<div class="toast" id="toast">copied</div>
+
+<script>
+function copyInstall() {
+  navigator.clipboard.writeText('npm install -g vibeguard');
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+</script>
+</body>
+</html>

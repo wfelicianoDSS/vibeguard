@@ -1,0 +1,10 @@
+node_modules/
+*.pyc
+__pycache__/
+.venv/
+*.egg-info/
+.env
+dist/
+build/
+.vibeguard/*.pem
+*.log
